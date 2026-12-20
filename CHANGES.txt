@@ -1,4 +1,4 @@
-2026.12.19
+2026.12.20
 ----------
 * Fixed `KeyError` when reading `.jpz` files whose `<clue>` elements omit a `word` attribute (e.g., unmapped clue lists).
 
