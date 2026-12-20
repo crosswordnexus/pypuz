@@ -1,3 +1,7 @@
+2026.12.19
+----------
+* Fixed `KeyError` when reading `.jpz` files whose `<clue>` elements omit a `word` attribute (e.g., unmapped clue lists).
+
 2026.3.7
 ----------
 * Added unified `pypuz.load(filename)` function for automatic format detection by file extension (.puz, .ipuz, .jpz, .xml, .cfp).

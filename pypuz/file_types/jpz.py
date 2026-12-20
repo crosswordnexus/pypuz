@@ -278,7 +278,7 @@ def read_jpzfile(f):
                 fmt = c.get('@format')
                 if fmt:
                     clue_text = f"{clue_text} ({fmt})"
-                cells = words[word_id]
+                cells = words.get(word_id, [])
                 this_clues['clues'].append({
                     'number': number, 
                     'clue': clue_text, 
