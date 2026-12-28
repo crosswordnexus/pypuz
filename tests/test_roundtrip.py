@@ -1,5 +1,5 @@
 import os
-from pypuz.pypuz import Puzzle
+from pypuz.pypuz import Cell, Clue, Grid, MetaData, Puzzle
 
 def test_clue_answer():
     puz_file = os.path.join('pypuz', 'test_files', '3x.puz')
@@ -28,6 +28,20 @@ def test_clue_answer():
         if os.path.exists(ipuz_file):
             os.remove(ipuz_file)
     print("\nAll tests passed!")
+
+def test_rectangular_ipuz_roundtrip(tmp_path):
+    cells = [Cell(x, y, solution=letter)
+             for y, row in enumerate(('CAT', 'DOG'))
+             for x, letter in enumerate(row)]
+    clue = Clue('Pet', [[0, 0], [1, 0], [2, 0]], number=1)
+    puzzle = Puzzle(MetaData('crossword'), Grid(cells),
+                    [{'title': 'Across', 'clues': [clue]}])
+
+    path = tmp_path / 'rectangular.ipuz'
+    puzzle.toIPuz(path)
+    loaded = Puzzle().fromIPuz(path).clues[0]['clues'][0]
+    assert loaded.cells == clue.cells
+    assert loaded.answer == 'CAT'
 
 if __name__ == "__main__":
     test_clue_answer()
