@@ -127,32 +127,16 @@ To make a new release of `pypuz`:
         ```
     *   **Option B: GitHub UI**: Navigate to the "Releases" section of the repository, click "Draft a new release", and create a new tag (e.g., `v2026.3.7`) targeting the `main` branch. Use the contents of `CHANGES.txt` for the release description.
 4.  **Publish to PyPI**:
-    Regardless of how the Git tag is created, the package must be manually uploaded to PyPI (unless a GitHub Action is configured):
+    Regardless of how the Git tag is created, the package must be manually uploaded to PyPI (unless a GitHub Action is configured). Clear any old build artifacts in `dist/` first so `poetry publish` doesn't upload a previous version, then build and publish:
     ```bash
     rm -rf dist/
-    poetry build
-    twine upload dist/*
-    ```
-    Or with Poetry directly:
-    ```bash
-    poetry publish
+    poetry publish --build
     ```
 
-    **PyPI Authentication**: PyPI requires an API token (username/password auth is deprecated), and is independent of your local Git/GitHub user. Create a token in your [PyPI Account Settings](https://pypi.org/manage/account/token/), then configure either:
-    - **For `twine`**: add to `~/.pypirc` (with `chmod 600 ~/.pypirc`):
-      ```ini
-      [pypi]
-      username = __token__
-      password = pypi-<your-token>
-      ```
-      Or pass via environment variables:
-      ```bash
-      TWINE_USERNAME=__token__ TWINE_PASSWORD=pypi-<your-token> twine upload dist/*
-      ```
-    - **For `poetry publish`**:
-      ```bash
-      poetry config pypi-token.pypi pypi-<your-token>
-      ```
+    **PyPI Authentication**: PyPI requires an API token (username/password auth is deprecated), and is independent of your local Git/GitHub user. Create a token in your [PyPI Account Settings](https://pypi.org/manage/account/token/), then configure Poetry:
+    ```bash
+    poetry config pypi-token.pypi pypi-<your-token>
+    ```
 
 ## License
 
