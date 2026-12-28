@@ -4,7 +4,7 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
 name = "pypuz"
-version = "2026.12.20"
+version = "2026.12.28"
 description = "Reading and writing crossword files in Python"
 authors = ["Alex Boisvert <crosswordnexus@gmail.com>"]
 
