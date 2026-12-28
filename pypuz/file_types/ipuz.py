@@ -31,11 +31,11 @@ def cell_offset(clues_obj: dict, height: int, width: int) -> int:
     if not all_cells:
         return 0  # irrelevant
 
-    def in_bounds(r: int, c: int) -> bool:
-        return 0 <= r < height and 0 <= c < width
+    def in_bounds(x: int, y: int) -> bool:
+        return 0 <= x < width and 0 <= y < height
 
-    any_invalid0 = any(not in_bounds(r, c) for r, c in all_cells)
-    any_invalid1 = any(not in_bounds(r - 1, c - 1) for r, c in all_cells)
+    any_invalid0 = any(not in_bounds(x, y) for x, y in all_cells)
+    any_invalid1 = any(not in_bounds(x - 1, y - 1) for x, y in all_cells)
 
     if any_invalid0 and any_invalid1:
         return 0   # invalid puzzle; fallback
