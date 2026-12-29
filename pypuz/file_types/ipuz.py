@@ -9,10 +9,10 @@ def ordereddict_to_dict(d):
     """
     return json.loads(json.dumps(d))
 
-def cell_offset(clues_obj: dict, height: int, width: int) -> int:
+def cell_offset(clues_obj: dict, height: int, width: int, *, origin=None, grid=()) -> int:
     """
     Decide whether clue cells are 0- or 1-based by checking if coordinates
-    are within grid boundaries.
+    are within grid boundaries. Use the writer and grid only to break ties.
     
     Returns:
         int: offset (0 or 1) to subtract from coordinates.
@@ -40,6 +40,11 @@ def cell_offset(clues_obj: dict, height: int, width: int) -> int:
     if any_invalid0 and any_invalid1:
         return 0   # invalid puzzle; fallback
     if not any_invalid0 and not any_invalid1:
+        # toIPuz writes 1-based cells. Don't shift a clue onto a block or a void.
+        if isinstance(origin, str) and re.fullmatch(r'pypuz v\d+\.\d+\.\d+', origin):
+            blocked = {(c['x'], c['y']) for c in grid if c.get('isBlock') or c.get('isEmpty')}
+            if all((x - 1, y - 1) not in blocked for x, y in all_cells):
+                return 1
         return 0   # unknown → stick with default
     return 1 if any_invalid0 else 0
 
@@ -145,7 +150,8 @@ def read_ipuzfile(f):
     ret_clues = []
 
     # Get the offset via our heuristic
-    offset = cell_offset(ipuzdata.get('clues', {}), height, width)
+    offset = cell_offset(ipuzdata.get('clues', {}), height, width,
+                         origin=ipuzdata.get('origin'), grid=grid)
 
     # The way clues are set up, it can either be a list or a dictionary
     for title, clues in ipuzdata.get('clues', {}).items():
