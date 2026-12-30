@@ -1,3 +1,4 @@
+import json
 import os
 from pypuz.pypuz import Cell, Clue, Grid, MetaData, Puzzle
 
@@ -30,8 +31,14 @@ def test_clue_answer():
     print("\nAll tests passed!")
 
 def test_rectangular_ipuz_roundtrip(tmp_path):
-    cells = [Cell(x, y, solution=letter)
-             for y, row in enumerate(('CAT', 'DOG'))
+    _check_pet_clue(tmp_path, ('CAT', 'DOG'))
+
+def test_ipuz_roundtrip_with_block_border(tmp_path):
+    _check_pet_clue(tmp_path, ('CAT#', 'DOG#', '####'))
+
+def _check_pet_clue(tmp_path, rows):
+    cells = [Cell(x, y, solution=None if letter == '#' else letter, isBlock=letter == '#')
+             for y, row in enumerate(rows)
              for x, letter in enumerate(row)]
     clue = Clue('Pet', [[0, 0], [1, 0], [2, 0]], number=1)
     puzzle = Puzzle(MetaData('crossword'), Grid(cells),
@@ -42,6 +49,27 @@ def test_rectangular_ipuz_roundtrip(tmp_path):
     loaded = Puzzle().fromIPuz(path).clues[0]['clues'][0]
     assert loaded.cells == clue.cells
     assert loaded.answer == 'CAT'
+
+def test_ipuz_clue_cells_with_no_origin(tmp_path):
+    path = tmp_path / 'clues.ipuz'
+    cells = [[1, 1], [2, 1]]
+    data = {
+        'dimensions': {'width': 3, 'height': 2},
+        'puzzle': [[0, 0, 0], [0, 0, 0]],
+        'clues': {'Across': [{'clue': 'Pet', 'cells': cells}]},
+    }
+
+    def read_cells():
+        path.write_text(json.dumps(data))
+        return Puzzle().fromIPuz(path).clues[0]['clues'][0].cells
+
+    assert read_cells() == cells  # either fits, keep the zero-based default
+    data['puzzle'][1][2] = '#'
+    assert read_cells() == [[0, 0], [1, 0]]
+    data['puzzle'][1][2] = None
+    assert read_cells() == [[0, 0], [1, 0]]
+    data['puzzle'][0][0] = '#'
+    assert read_cells() == cells  # neither fits, keep the fallback
 
 if __name__ == "__main__":
     test_clue_answer()

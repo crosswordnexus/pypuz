@@ -9,39 +9,24 @@ def ordereddict_to_dict(d):
     """
     return json.loads(json.dumps(d))
 
-def cell_offset(clues_obj: dict, height: int, width: int) -> int:
-    """
-    Decide whether clue cells are 0- or 1-based by checking if coordinates
-    are within grid boundaries.
-    
-    Returns:
-        int: offset (0 or 1) to subtract from coordinates.
-    """
+def cell_offset(clues_obj: dict, height: int, width: int, grid=()) -> int:
+    """Return the offset (0 or 1) to subtract from explicit clue coordinates."""
+    cells = []
+    for clues in (clues_obj or {}).values():
+        for clue in clues:
+            if isinstance(clue, dict) and clue.get('cells'):
+                cells.extend(clue['cells'])
 
-    if not clues_obj:
+    if not cells or any(not (1 <= x <= width and 1 <= y <= height) for x, y in cells):
         return 0
+    if any(x == width or y == height for x, y in cells):
+        return 1
 
-    # Gather all coordinates
-    all_cells = []
-    for clue_list in clues_obj.values():
-        for clue in clue_list:
-            if "cells" in clue and clue["cells"]:
-                all_cells.extend(clue["cells"])
-
-    if not all_cells:
-        return 0  # irrelevant
-
-    def in_bounds(x: int, y: int) -> bool:
-        return 0 <= x < width and 0 <= y < height
-
-    any_invalid0 = any(not in_bounds(x, y) for x, y in all_cells)
-    any_invalid1 = any(not in_bounds(x - 1, y - 1) for x, y in all_cells)
-
-    if any_invalid0 and any_invalid1:
-        return 0   # invalid puzzle; fallback
-    if not any_invalid0 and not any_invalid1:
-        return 0   # unknown → stick with default
-    return 1 if any_invalid0 else 0
+    # Both fit. Keep zero unless only that reading puts a clue on a block or void.
+    blocked = {(c['x'], c['y']) for c in grid if c.get('isBlock') or c.get('isEmpty')}
+    if any((x - 1, y - 1) in blocked for x, y in cells):
+        return 0
+    return int(any((x, y) in blocked for x, y in cells))
 
 def read_ipuzfile(f):
     """
@@ -145,7 +130,7 @@ def read_ipuzfile(f):
     ret_clues = []
 
     # Get the offset via our heuristic
-    offset = cell_offset(ipuzdata.get('clues', {}), height, width)
+    offset = cell_offset(ipuzdata.get('clues', {}), height, width, grid)
 
     # The way clues are set up, it can either be a list or a dictionary
     for title, clues in ipuzdata.get('clues', {}).items():
