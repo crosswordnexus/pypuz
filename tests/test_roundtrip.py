@@ -50,21 +50,26 @@ def _check_pet_clue(tmp_path, rows):
     assert loaded.cells == clue.cells
     assert loaded.answer == 'CAT'
 
-def test_zero_based_ipuz_cells(tmp_path):
-    path = tmp_path / 'zero.ipuz'
+def test_ipuz_clue_cells_with_no_origin(tmp_path):
+    path = tmp_path / 'clues.ipuz'
     cells = [[1, 1], [2, 1]]
     data = {
         'dimensions': {'width': 3, 'height': 2},
         'puzzle': [[0, 0, 0], [0, 0, 0]],
         'clues': {'Across': [{'clue': 'Pet', 'cells': cells}]},
     }
-    path.write_text(json.dumps(data))
-    assert Puzzle().fromIPuz(path).clues[0]['clues'][0].cells == cells
 
-    data['origin'] = 'pypuz v2026.12.28'
+    def read_cells():
+        path.write_text(json.dumps(data))
+        return Puzzle().fromIPuz(path).clues[0]['clues'][0].cells
+
+    assert read_cells() == cells  # either fits, keep the zero-based default
+    data['puzzle'][1][2] = '#'
+    assert read_cells() == [[0, 0], [1, 0]]
+    data['puzzle'][1][2] = None
+    assert read_cells() == [[0, 0], [1, 0]]
     data['puzzle'][0][0] = '#'
-    path.write_text(json.dumps(data))
-    assert Puzzle().fromIPuz(path).clues[0]['clues'][0].cells == cells
+    assert read_cells() == cells  # neither fits, keep the fallback
 
 if __name__ == "__main__":
     test_clue_answer()
