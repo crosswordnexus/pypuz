@@ -7,6 +7,7 @@ import json
 import re
 from collections import OrderedDict, defaultdict
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
 import zipfile
 from lxml import etree
 
@@ -57,7 +58,7 @@ def etree_to_ordereddict(t):
     """
     d = OrderedDict()
     t_tag = t.tag
-    d[t_tag] = OrderedDict() if t.attrib else None
+    d[t_tag] = OrderedDict() if t.attrib or t_tag == 'clue' else None
     children = list(t)
     # Don't recurse into 'clue' children, as they contain formatted text
     if children and t_tag != 'clue':
@@ -76,7 +77,12 @@ def etree_to_ordereddict(t):
                 d[t_tag][k1] = v
     if t.attrib:
         d[t_tag].update(('@' + k, v) for k, v in t.attrib.items())
-    if t.text:
+    if t_tag == 'clue' and children:
+        # ET.tostring includes each child's tail. Escape the leading text separately.
+        # Keep numeric references so .puz normalization preserves symbols.
+        markup = ''.join(ET.tostring(child).decode('utf-8') for child in children)
+        d[t_tag]['#text'] = (escape(t.text or '') + markup).strip(' \t\r\n')
+    elif t.text:
         text = t.text.strip()
         if children or t.attrib:
             if text:
@@ -84,8 +90,7 @@ def etree_to_ordereddict(t):
         else:
             d[t_tag] = text
     elif t_tag == 'clue':
-        # Preserve internal formatting tags in clues by converting back to string
-        d[t_tag]['#text'] = ''.join([ET.tostring(_).decode('utf-8') for _ in list(t)])
+        d[t_tag]['#text'] = ''
     return d
 
 
